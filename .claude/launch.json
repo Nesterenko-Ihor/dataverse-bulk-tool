@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dataverse-bulk-tool",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "/Users/ihornesterenko/Documents/GitHub репозитории/dataverse-bulk-tool",
+      "port": 5199
+    }
+  ]
+}
