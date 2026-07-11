@@ -7,6 +7,10 @@
 		<meta name="theme-color" content="#03152f" />
 		<meta name="description" content="Bondioli & Pavesi Dataverse Operations — professional bulk data workspace for Microsoft Dataverse." />
 		<title>Bondioli & Pavesi · Dataverse Operations</title>
+		<!-- Серверная конфигурация (Client ID своей App Registration).
+		     Отдаётся nginx из /etc/dataverse-tool/config.js — меняется без пересборки.
+		     На localhost файла нет (404) → используется публичный client_id. -->
+		<script src="/config.js"></script>
 	</head>
 	<body>
 		<div id="app"></div>

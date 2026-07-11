@@ -1,11 +1,17 @@
 import { store } from '../store.js'
 import { i18n } from '../i18n.js'
 
-// Авторизация веб-приложения по схеме DRB Browser Extension, но без расширения:
-// implicit flow с публичным client_id Microsoft (тот же, что в документации Postman).
-// Entra ID принимает redirect на http://localhost:<порт> для этого клиента,
-// поэтому токен возвращается прямо в приложение во фрагменте URL.
-const CLIENT_ID = '51f81489-12ee-4a9e-aaae-a2591f45987d'
+// Авторизация веб-приложения: implicit flow, токен возвращается во фрагменте URL.
+// По умолчанию — публичный client_id Microsoft (схема DRB): Entra принимает
+// redirect на http://localhost:<порт> без регистрации, что годится для локальной работы.
+// Для публичного домена нужен СВОЙ App Registration (redirect обязан быть зарегистрирован):
+// задайте его id через VITE_CLIENT_ID при сборке, либо через window.__DBT_CLIENT_ID__
+// (переопределяемый /config.js, чтобы менять на сервере без пересборки).
+const PUBLIC_CLIENT_ID = '51f81489-12ee-4a9e-aaae-a2591f45987d'
+const CLIENT_ID =
+  (typeof window !== 'undefined' && window.__DBT_CLIENT_ID__) ||
+  import.meta.env.VITE_CLIENT_ID ||
+  PUBLIC_CLIENT_ID
 const STATE_KEY = 'dbt_auth_state'
 
 let token = localStorage.getItem('dbt_token') || null
