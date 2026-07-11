@@ -37,7 +37,10 @@ jobs:
           echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          rsync -az --delete \
+          # без --delete: старые хешированные /assets остаются доступны для сессий,
+          # открытых в момент выкладки (lazy-чанки не 404-ят); index.html отдаётся
+          # с no-cache, поэтому новые загрузки сразу берут актуальные бандлы
+          rsync -az \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
             dist/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
           # права и без того www-data-friendly; nginx отдаёт статику без перезагрузки
