@@ -50,24 +50,24 @@ function signIn() {
 
 			<header class="hero-header">
 				<img class="login-logo" :src="logoUrl" alt="Bondioli & Pavesi — Driven by innovation" />
-				<span class="environment-badge"><i></i> Enterprise workspace</span>
+				<span class="environment-badge"><i></i> {{ t('loginEnterprise') }}</span>
 			</header>
 
 			<div class="hero-copy">
-				<p class="hero-kicker"><span>01</span> Data operations platform</p>
-				<h1>Data at<br /><strong>full power.</strong></h1>
+				<p class="hero-kicker"><span>01</span> {{ t('loginPlatform') }}</p>
+				<h1>{{ t('heroTitleTop') }}<br /><strong>{{ t('heroTitleStrong') }}</strong></h1>
 				<p class="hero-lead">{{ t('loginLead') }}</p>
 				<div class="hero-features" :aria-label="t('platformFeatures')">
-					<div><span>01</span><b>Import</b><small>Excel → Dataverse</small></div>
-					<div><span>02</span><b>Transform</b><small>Bulk operations</small></div>
-					<div><span>03</span><b>Control</b><small>Secure access</small></div>
+					<div><span>01</span><b>{{ t('featImport') }}</b><small>Excel → Dataverse</small></div>
+					<div><span>02</span><b>{{ t('featTransform') }}</b><small>{{ t('featTransformSub') }}</small></div>
+					<div><span>03</span><b>{{ t('featControl') }}</b><small>{{ t('featControlSub') }}</small></div>
 				</div>
 			</div>
 
 			<footer class="hero-footer">
-				<span>Suzzara, Italy · Since 1950</span>
+				<span>{{ t('loginSince') }}</span>
 				<span class="hero-footer-line"></span>
-				<span>Driven by innovation</span>
+				<span>{{ t('loginInnovation') }}</span>
 			</footer>
 		</section>
 
@@ -78,7 +78,7 @@ function signIn() {
 			<div class="login-form-wrap">
 				<div class="login-form-head">
 					<img class="product-mark" :src="logoDarkUrl" alt="Bondioli & Pavesi" />
-					<p class="form-eyebrow">Dataverse Bulk Tool</p>
+					<p class="form-eyebrow">{{ t('productTagline') }}</p>
 					<h2>{{ t('welcome') }}</h2>
 					<p>{{ t('connectWorkspace') }}</p>
 				</div>
@@ -109,7 +109,7 @@ function signIn() {
 
 			<footer class="panel-footer">
 				<span>© {{ new Date().getFullYear() }} Bondioli & Pavesi · {{ t('copyright') }}</span>
-				<span class="system-status"><i></i> Systems operational</span>
+				<span class="system-status"><i></i> {{ t('loginSystemsOk') }}</span>
 			</footer>
 		</section>
 	</main>
