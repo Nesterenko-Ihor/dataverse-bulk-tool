@@ -98,6 +98,7 @@ const fmt = (template, params) => {
 
 const entityName = ref('')
 const attrs = ref([])
+const loadingAttrs = ref(false) // грузятся метаданные выбранной сущности
 const error = ref('')
 const loading = ref(false)
 const loadingCount = ref(0)
@@ -150,6 +151,7 @@ async function onEntityChange() {
 		attrs.value = []
 		return
 	}
+  loadingAttrs.value = true
   try {
 	const loaded = await loadAttributes(name)
 	if (seq !== entityLoadSeq) return
@@ -159,6 +161,8 @@ async function onEntityChange() {
     error.value = e.message
     attrs.value = []
     return
+  } finally {
+    if (seq === entityLoadSeq) loadingAttrs.value = false
   }
   query.groups = []
   query.groupsLogic = 'and'
@@ -321,6 +325,8 @@ async function exportRecords(rows) {
           @update:model-value="onEntityChange"
         />
       </label>
+
+      <p v-if="loadingAttrs" class="meta-loading"><span class="spinner-sm"></span>{{ t('loadingMetadata') }}</p>
 
       <template v-if="attrs.length">
         <QueryBuilder :attrs="attrs" :entity="entity" :query="query" :relationships="null" />

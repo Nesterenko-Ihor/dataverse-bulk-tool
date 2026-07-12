@@ -95,6 +95,7 @@ const fmt = (template, params) => {
 
 const entityName = ref('')
 const attrs = ref([])
+const loadingAttrs = ref(false) // грузятся метаданные выбранной сущности
 const rels = ref(null)
 const error = ref('')
 const busy = ref(false)
@@ -272,6 +273,7 @@ async function onEntityChange() {
 		attrs.value = []
 		return
 	}
+  loadingAttrs.value = true
   try {
 	const loaded = await loadAttributes(name)
 	if (seq !== entityLoadSeq) return
@@ -281,6 +283,8 @@ async function onEntityChange() {
     error.value = fmt(text.value.loadFieldsError, { message: e.message })
     attrs.value = []
     return
+  } finally {
+    if (seq === entityLoadSeq) loadingAttrs.value = false
   }
   records.value = null
   filteredRecords.value = []
@@ -522,6 +526,8 @@ async function generate() {
           @update:model-value="onEntityChange"
         />
       </label>
+
+      <p v-if="loadingAttrs" class="meta-loading"><span class="spinner-sm"></span>{{ t('loadingMetadata') }}</p>
 
       <template v-if="attrs.length">
         <QueryBuilder :attrs="attrs" :entity="entity" :query="query" :relationships="rels" />

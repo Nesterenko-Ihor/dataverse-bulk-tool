@@ -44,6 +44,10 @@ body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* лоадер метаданных под селектом сущности */
+.meta-loading { display: flex; align-items: center; gap: 10px; margin: 12px 2px; color: var(--muted); font-size: 13px; }
+.meta-loading .spinner-sm { width: 16px; height: 16px; border: 2px solid #e1dfdd; border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; flex: 0 0 auto; }
+
 /* ── Экран входа Bondioli & Pavesi ───────────────────── */
 .login-page { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(430px, 0.85fr); background: #f7f8fa; }
 .login-hero { position: relative; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: clamp(30px, 4.2vw, 72px); color: #fff; background: radial-gradient(circle at 78% 38%, rgba(0, 113, 247, 0.22), transparent 32%), linear-gradient(145deg, #020a19 0%, #061733 52%, #001f50 100%); isolation: isolate; }

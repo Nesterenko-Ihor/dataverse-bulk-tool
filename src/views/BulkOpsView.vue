@@ -26,6 +26,7 @@ import { i18n, t } from '../i18n.js'
 
 const entityName = ref('')
 const attrs = ref([])
+const loadingAttrs = ref(false) // грузятся метаданные выбранной сущности
 const records = ref(null)
 const nextLink = ref(null) // Retrieve NextLink: продолжение выборки
 const loading = ref(false)
@@ -466,8 +467,10 @@ async function onEntityChange() {
 </fetch>`
 	if (!name) {
 		attrs.value = []
+		loadingAttrs.value = false
 		return
 	}
+  loadingAttrs.value = true
   try {
 	const loaded = await loadAttributes(name)
 	if (seq !== entityLoadSeq) return
@@ -477,6 +480,8 @@ async function onEntityChange() {
     error.value = 'Не удалось загрузить поля: ' + e.message
     attrs.value = []
     return
+  } finally {
+	if (seq === entityLoadSeq) loadingAttrs.value = false
   }
   query.groups = [] // условий нет — конструктор предложит добавить первое
   query.groupsLogic = 'and'
@@ -1627,6 +1632,8 @@ async function exportErrors() {
           @update:model-value="onEntityChange"
         />
       </label>
+
+      <p v-if="loadingAttrs" class="meta-loading"><span class="spinner-sm"></span>{{ t('loadingMetadata') }}</p>
 
       <template v-if="attrs.length">
         <QueryBuilder v-if="querySource === 'builder'" :attrs="attrs" :entity="entity" :query="query" :relationships="rels" />
