@@ -7,10 +7,10 @@ import { i18n } from '../i18n.js'
 // Для публичного домена нужен СВОЙ App Registration (redirect обязан быть зарегистрирован):
 // задайте его id через VITE_CLIENT_ID при сборке, либо через window.__DBT_CLIENT_ID__
 // (переопределяемый /config.js, чтобы менять на сервере без пересборки).
-const PUBLIC_CLIENT_ID = '51f81489-12ee-4a9e-aaae-a2591f45987d'
+const PUBLIC_CLIENT_ID = '5b5ad616-d807-4c4a-aa5c-8b7391ccb6fd'
 const CLIENT_ID =
   (typeof window !== 'undefined' && window.__DBT_CLIENT_ID__) ||
-  import.meta.env.VITE_CLIENT_ID ||
+	(typeof import.meta.env !== 'undefined' && import.meta.env.VITE_CLIENT_ID) ||
   PUBLIC_CLIENT_ID
 const STATE_KEY = 'dbt_auth_state'
 

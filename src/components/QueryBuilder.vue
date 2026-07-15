@@ -402,10 +402,6 @@ defineExpose({})
         <option value="asc">{{ t('ascending') }}</option>
         <option value="desc">{{ t('descending') }}</option>
       </select>
-      <label>
-        {{ t('limit') }}
-        <input type="text" v-model="query.top" :placeholder="t('all')" style="width: 90px" />
-      </label>
     </div>
     </template>
   </div>

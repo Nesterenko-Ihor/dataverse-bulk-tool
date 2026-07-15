@@ -201,7 +201,6 @@ async function applyProfile() {
   query.expands = plain(profile.query?.expands || [])
   query.orderBy = profile.query?.orderBy || ''
   query.orderDir = profile.query?.orderDir || 'asc'
-  query.top = profile.query?.top || ''
   collectionsMode.value = profile.collectionsMode || 'join'
   // профиль применён — сразу показываем записи, иначе восстановленная выборка не видна
   await preview()
@@ -234,7 +233,6 @@ const query = reactive({
   expands: [],
   orderBy: '',
   orderDir: 'asc',
-  top: '',
 })
 
 const entity = computed(() => entityByLogicalName(entityName.value))
@@ -296,7 +294,6 @@ async function onEntityChange() {
   query.expands = []
   query.orderBy = ''
   query.orderDir = 'asc'
-  query.top = ''
 	loadRelationships(name)
 	.then((r) => {
 		if (seq === entityLoadSeq) rels.value = r
@@ -409,18 +406,16 @@ async function buildPath() {
   if (filter) path += `&$filter=${encodeURIComponent(filter)}`
   if (query.orderBy && attrByName.value[query.orderBy])
     path += `&$orderby=${fieldName(attrByName.value[query.orderBy])} ${query.orderDir}`
-  const top = parseInt(query.top)
-  if (!Number.isNaN(top) && top > 0) path += `&$top=${top}`
-  return { path, top: Number.isNaN(top) || top <= 0 ? Infinity : top }
+	return path
 }
 
 // единственное место загрузки данных — и для предпросмотра, и для экспорта
 async function runFetch() {
   const e = entity.value
-  const { path, top } = await buildPath()
+	const path = await buildPath()
   progressCount.value = 0
   const page = await fetchPages(path, {
-    maxRecords: top,
+	maxRecords: Infinity,
     annotations: true,
     onPage: (n) => (progressCount.value = n),
   })
@@ -483,7 +478,7 @@ async function generate() {
   busy.value = true
   try {
     // если предпросмотр актуален — данные не перегружаем
-    const { path } = await buildPath()
+	const path = await buildPath()
     if (!records.value || lastSig.value !== path) await runFetch()
     const rows = target.value
     const data = buildFileRows(rows)

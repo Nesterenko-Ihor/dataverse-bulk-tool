@@ -40,7 +40,6 @@ const text = computed(
         targetNote: 'Восстановление применится к {count} записям ({source}; всего найдено {total})',
         checked: 'отмечены чекбоксами',
         filtered: 'отобраны живыми фильтрами',
-		loadMore: 'Загрузить ещё', loadingMore: 'Загружаем…',
 		confirmTitle: 'Восстановление записей', confirm: 'Восстановить {count} записей из корзины?', cancel: 'Отмена',
       },
       en: {
@@ -62,7 +61,6 @@ const text = computed(
         targetNote: 'Restore will apply to {count} records ({source}; {total} found in total)',
         checked: 'selected with checkboxes',
         filtered: 'selected by live filters',
-		loadMore: 'Load more', loadingMore: 'Loading…',
 		confirmTitle: 'Restore records', confirm: 'Restore {count} records from the recycle bin?', cancel: 'Cancel',
       },
       it: {
@@ -84,7 +82,6 @@ const text = computed(
         targetNote: 'Il ripristino verrà applicato a {count} record ({source}; {total} trovati in totale)',
         checked: 'selezionati con le caselle',
         filtered: 'selezionati dai filtri live',
-		loadMore: 'Carica altri', loadingMore: 'Caricamento…',
 		confirmTitle: 'Ripristina record', confirm: 'Ripristinare {count} record dal cestino?', cancel: 'Annulla',
       },
     })[i18n.locale]
@@ -110,8 +107,6 @@ const running = ref(false)
 const progress = ref({ done: 0, total: 0 })
 const results = ref(null)
 const confirmOpen = ref(false)
-const nextLink = ref(null)
-const loadingMore = ref(false)
 let entityLoadSeq = 0
 
 const query = reactive({
@@ -121,7 +116,6 @@ const query = reactive({
   expands: [], // $expand в корзине не поддерживается — секция скрыта (relationships=null)
   orderBy: '',
   orderDir: 'asc',
-  top: '',
 })
 
 const entity = computed(() => entityByLogicalName(entityName.value))
@@ -144,7 +138,6 @@ async function onEntityChange() {
 	attrs.value = []
   error.value = ''
   records.value = null
-	nextLink.value = null
   results.value = null
   selectedIds.value = new Set()
 	if (!name) {
@@ -169,7 +162,6 @@ async function onEntityChange() {
   query.columns = entity.value?.primaryName ? [entity.value.primaryName] : []
   query.orderBy = ''
   query.orderDir = 'asc'
-  query.top = ''
 }
 
 async function find() {
@@ -196,43 +188,19 @@ async function find() {
     if (query.orderBy && attrByName.value[query.orderBy])
       path += `&$orderby=${fieldName(attrByName.value[query.orderBy])} ${query.orderDir}`
 
-    const top = parseInt(query.top)
-	if (!Number.isNaN(top) && top > 0) path += `&$top=${top}`
     loadingCount.value = 0
     const page = await fetchPages(path, {
-	  maxRecords: Math.min(!Number.isNaN(top) && top > 0 ? top : 5000, 5000),
+	  maxRecords: Infinity,
       annotations: true,
       onPage: (n) => (loadingCount.value = n),
     })
     records.value = page.rows
-	nextLink.value = page.nextLink
   } catch (e2) {
     error.value = e2.message
     records.value = null
   } finally {
     loading.value = false
   }
-}
-
-async function loadMore() {
-	if (!nextLink.value || loadingMore.value) return
-	loadingMore.value = true
-	error.value = ''
-	const already = records.value?.length || 0
-	try {
-		const page = await fetchPages(null, {
-			startLink: nextLink.value,
-			maxRecords: 5000,
-			annotations: true,
-			onPage: (count) => (loadingCount.value = already + count),
-		})
-		records.value = [...(records.value || []), ...page.rows]
-		nextLink.value = page.nextLink
-	} catch (e) {
-		error.value = e.message
-	} finally {
-		loadingMore.value = false
-	}
 }
 
 function cellValue(row, col) {
@@ -364,7 +332,6 @@ async function exportRecords(rows) {
         <button :disabled="running || !target.length" @click="confirmOpen = true">
           {{ running ? text.restoring : text.restore }} ({{ target.length.toLocaleString(numberLocale) }})
         </button>
-		<button v-if="nextLink" class="secondary" :disabled="running || loadingMore" @click="loadMore">{{ loadingMore ? text.loadingMore : text.loadMore }}</button>
       </div>
       <p v-if="target.length !== records.length" class="muted" style="margin-top: 8px">
         {{

@@ -28,16 +28,14 @@ const entityName = ref('')
 const attrs = ref([])
 const loadingAttrs = ref(false) // грузятся метаданные выбранной сущности
 const records = ref(null)
-const nextLink = ref(null) // Retrieve NextLink: продолжение выборки
 const loading = ref(false)
 const loadingCount = ref(0)
-const loadingMore = ref(false)
 const error = ref('') // ошибки выборки — в панели запроса
 const opError = ref('') // ошибки операции — рядом с кнопкой запуска
 const previewCols = ref([])
 const filteredRecords = ref([])
 const selectedIds = ref(new Set())
-const lastPath = ref('') // исполненный путь выборки — для дозагрузки связей при экспорте
+const lastPath = ref('') // исполненный путь выборки — для связанных данных при экспорте
 let entityLoadSeq = 0
 
 // режим страницы: табы вверху
@@ -87,7 +85,6 @@ const manual = reactive({
   filter: '',
   orderBy: '',
   orderDir: 'asc',
-  top: '',
   expand: '',
   count: true,
   raw: '',
@@ -101,11 +98,11 @@ const manualResponse = ref('')
 // визуальный конструктор $filter в редакторе Web API: собирает manual.filter
 const manualFilterMode = ref('visual') // 'visual' | 'raw'
 // полная форма query: QueryBuilder читает columns/expands даже в режиме filter-only
-const manualFilterQuery = reactive({ groupsLogic: 'and', groups: [], columns: [], expands: [], orderBy: '', orderDir: 'asc', top: '' })
+const manualFilterQuery = reactive({ groupsLogic: 'and', groups: [], columns: [], expands: [], orderBy: '', orderDir: 'asc' })
 
 // визуальный конструктор $expand в редакторе Web API: собирает manual.expand
 const manualExpandMode = ref('visual') // 'visual' | 'raw'
-const manualExpandQuery = reactive({ groupsLogic: 'and', groups: [], columns: [], expands: [], orderBy: '', orderDir: 'asc', top: '' })
+const manualExpandQuery = reactive({ groupsLogic: 'and', groups: [], columns: [], expands: [], orderBy: '', orderDir: 'asc' })
 watch(
   () => manualExpandQuery.expands,
   () => {
@@ -247,8 +244,8 @@ async function applyProfile() {
 	query.expands = plain(profile.query?.expands || [])
 	query.orderBy = profile.query?.orderBy || ''
 	query.orderDir = profile.query?.orderDir || 'asc'
-	query.top = profile.query?.top || ''
-	Object.assign(manual, { method: 'GET', select: [], filter: '', orderBy: '', orderDir: 'asc', top: '', expand: '', count: true, raw: '', rawMode: false, body: '', headers: '' }, plain(profile.manual || {}))
+	Object.assign(manual, { method: 'GET', select: [], filter: '', orderBy: '', orderDir: 'asc', expand: '', count: true, raw: '', rawMode: false, body: '', headers: '' }, plain(profile.manual || {}))
+	delete manual.top
 	manualFilterQuery.groups = plain(profile.manualFilterQuery?.groups || [])
 	manualFilterQuery.groupsLogic = profile.manualFilterQuery?.groupsLogic || 'and'
 	manualFilterMode.value = profile.manualFilterMode || (profile.manual?.filter ? 'raw' : 'visual')
@@ -317,7 +314,6 @@ const query = reactive({
   expands: [], // связи в итоговой таблице: { nav, kind, target, typeLabel, label, fields }
   orderBy: '',
   orderDir: 'asc',
-  top: '',
 })
 const rels = ref(null) // все связи сущности для $expand
 
@@ -435,7 +431,6 @@ async function onEntityChange() {
 	const seq = ++entityLoadSeq
 	attrs.value = []
   records.value = null
-  nextLink.value = null
   results.value = null
   error.value = ''
   opError.value = ''
@@ -458,7 +453,7 @@ async function onEntityChange() {
   fileColumn.value = ''
   fileOp.value = 'upload'
   manualResponse.value = ''
-  Object.assign(manual, { method: 'GET', select: [], filter: '', orderBy: '', orderDir: 'asc', top: '', expand: '', count: true, raw: '', rawMode: false, body: '', headers: '' })
+	Object.assign(manual, { method: 'GET', select: [], filter: '', orderBy: '', orderDir: 'asc', expand: '', count: true, raw: '', rawMode: false, body: '', headers: '' })
   fetchXml.value = `<fetch count="5000" returntotalrecordcount="true">
   <entity name="${name}">
     <attribute name="${entity.value?.primaryId}" />
@@ -492,7 +487,6 @@ async function onEntityChange() {
   query.expands = []
   query.orderBy = ''
   query.orderDir = 'asc'
-  query.top = ''
   rels.value = null
   relPop.open = false
 	loadRelationships(name)
@@ -525,7 +519,6 @@ watch([operation, entityName], async () => {
 
 watch(querySource, async (s) => {
   records.value = null
-  nextLink.value = null
   filteredRecords.value = []
   selectedIds.value = new Set()
   serverCount.value = null
@@ -565,8 +558,6 @@ const builderPath = computed(() => {
   if (filter) p += `&$filter=${filter}`
   if (query.orderBy && attrByName.value[query.orderBy])
     p += `&$orderby=${fieldName(attrByName.value[query.orderBy])} ${query.orderDir}`
-  const t = parseInt(query.top)
-  if (t > 0) p += `&$top=${t}`
   return p
 })
 
@@ -610,8 +601,6 @@ const manualParts = computed(() => {
   if (manual.filter.trim()) parts.push('$filter=' + manual.filter.trim())
   if (manual.orderBy && attrByName.value[manual.orderBy])
     parts.push('$orderby=' + fieldName(attrByName.value[manual.orderBy]) + ' ' + manual.orderDir)
-  const t = parseInt(manual.top)
-  if (t > 0) parts.push('$top=' + t)
   if (manual.expand.trim()) parts.push('$expand=' + manual.expand.trim())
   if (manual.count) parts.push('$count=true')
   return parts
@@ -669,7 +658,6 @@ async function copyFromBuilder() {
     manual.select = [...query.columns]
     manual.orderBy = query.orderBy
     manual.orderDir = query.orderDir
-    manual.top = query.top
     manual.rawMode = false
   } catch (e) {
     error.value = e.message
@@ -749,7 +737,6 @@ async function runFetchXmlAll(xml, onPage) {
 async function preview() {
   error.value = ''
   results.value = null
-  nextLink.value = null
   serverCount.value = null
   filteredRecords.value = []
   selectedIds.value = new Set()
@@ -775,7 +762,6 @@ async function preview() {
       lastPath.value = `${entity.value.entitySet}?fetchXml=${encodeURIComponent(fetchXml.value)}`
       records.value = rows
       filteredRecords.value = rows
-      nextLink.value = null
       serverCount.value = total
       previewCols.value = deriveColumns(rows)
       if (rows.length && rows[0][entity.value.primaryId] === undefined)
@@ -813,18 +799,15 @@ async function preview() {
         path += `&$orderby=${orderField} ${query.orderDir}`
       }
     }
-	const top = parseInt(querySource.value === 'manual' ? manual.top : querySource.value === 'builder' ? query.top : '')
-	if (querySource.value === 'builder' && !Number.isNaN(top) && top > 0) path += `&$top=${top}`
 	lastPath.value = path
     loadingCount.value = 0
     const page = await fetchPages(path, {
-	  maxRecords: Math.min(!Number.isNaN(top) && top > 0 ? top : 5000, 5000),
+	  maxRecords: Infinity,
       annotations: true,
       onPage: (n) => (loadingCount.value = n),
     })
     records.value = page.rows
     filteredRecords.value = page.rows
-    nextLink.value = page.nextLink
     serverCount.value = page.count
     if (querySource.value !== 'builder') previewCols.value = deriveColumns(page.rows)
     // без первичного ключа в $select операции над записями невозможны
@@ -835,29 +818,6 @@ async function preview() {
     records.value = null
   } finally {
     loading.value = false
-  }
-}
-
-// Retrieve NextLink: догрузить следующую порцию
-async function loadMore() {
-  if (!nextLink.value) return
-  loadingMore.value = true
-  const already = records.value?.length || 0
-  loadingCount.value = already
-  try {
-    const page = await fetchPages(null, {
-      startLink: nextLink.value,
-	  maxRecords: 5000,
-      annotations: true,
-      onPage: (n) => (loadingCount.value = already + n),
-    })
-    records.value = [...records.value, ...page.rows]
-    nextLink.value = page.nextLink
-    if (page.count !== null) serverCount.value = page.count
-  } catch (e) {
-    error.value = e.message
-  } finally {
-    loadingMore.value = false
   }
 }
 
@@ -1692,10 +1652,6 @@ async function exportErrors() {
                 <option value="asc">{{ t('ascending') }}</option>
                 <option value="desc">{{ t('descending') }}</option>
               </select>
-              <label>
-                {{ t('limit') }}
-                <input type="text" v-model="manual.top" :placeholder="t('all')" style="width: 90px" />
-              </label>
               <label class="inline-check">
                 <input type="checkbox" v-model="manual.count" />
                 {{ t('includeCount') }}
@@ -1809,20 +1765,17 @@ async function exportErrors() {
           </template>
         </template>
 
-        <!-- Поиск и догрузка — только для списочных режимов -->
+		<!-- Запрос автоматически загружает все страницы выборки -->
         <template v-if="querySource !== 'single'">
           <div class="toolbar" style="margin-top: 12px">
             <button :disabled="loading" @click="preview">
               {{ loading ? t('loading') : querySource === 'manual' && manual.method !== 'GET' ? t('executeRequest') : t('previewRecords') }}
             </button>
-            <span v-if="(loading || loadingMore) && loadingCount" class="badge neutral">
+            <span v-if="loading && loadingCount" class="badge neutral">
               {{ formatText(bulkText.loaded, { count: loadingCount.toLocaleString(i18n.locale) }) }}
             </span>
             <span v-if="records && !loading && !(querySource === 'manual' && manual.method !== 'GET')" class="badge ok">{{ bulkText.found }} {{ records.length.toLocaleString(i18n.locale) }}</span>
             <span v-if="serverCount !== null && !(querySource === 'manual' && manual.method !== 'GET')" class="badge neutral">{{ bulkText.serverTotal }} {{ serverCount.toLocaleString(i18n.locale) }}</span>
-            <button v-if="nextLink && !(querySource === 'manual' && manual.method !== 'GET')" class="secondary" :disabled="loadingMore" @click="loadMore">
-              {{ loadingMore ? bulkText.loadingMore : bulkText.loadMore }}
-            </button>
           </div>
           <!-- готовый запрос — можно сразу использовать в fetch API -->
           <div

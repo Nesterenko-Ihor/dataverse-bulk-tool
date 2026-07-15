@@ -9,7 +9,7 @@ import { collectLookupNeeds, resolveLookupNames } from '../services/lookups.js'
 import { logOperation } from '../services/oplog.js'
 import ComboBox from '../components/ComboBox.vue'
 import ResultsGrid from '../components/ResultsGrid.vue'
-import { i18n, numberLocale } from '../i18n.js'
+import { i18n, numberLocale, t } from '../i18n.js'
 
 const step = ref(1)
 const text = computed(() => ({
